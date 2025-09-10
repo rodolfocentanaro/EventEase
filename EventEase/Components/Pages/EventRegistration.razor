@@ -1,0 +1,136 @@
+@page "/eventregistration/{name}"
+
+@using EventEase.Models
+@using EventEase.Components.Pages
+@using System.ComponentModel.DataAnnotations
+@using System.Text.Json
+@inject UserSession UserSession
+@inject IJSRuntime JS
+
+<PageTitle>Event Registration</PageTitle>
+
+@if (eventData == null)
+{
+    <div class="alert alert-danger">Event not found.</div>
+    <NavLink href="/">Back to Events</NavLink>
+}
+else
+{
+    <h2>Register for @eventData.Name</h2>
+    <p><strong>Current Attendance:</strong> @eventData.Participants.Count participant(s)</p>
+    <EditForm Model="registrationModel" OnValidSubmit="HandleValidSubmitAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <div class="mb-3">
+            <label for="name" class="form-label">Name</label>
+            <InputText id="name" class="form-control" @bind-Value="registrationModel.Name" />
+            <ValidationMessage For="@(() => registrationModel.Name)" />
+        </div>
+        <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <InputText id="email" class="form-control" @bind-Value="registrationModel.Email" />
+            <ValidationMessage For="@(() => registrationModel.Email)" />
+        </div>
+        <button type="submit" class="btn btn-primary">Register</button>
+    </EditForm>
+    @if (successMessage != null)
+    {
+        <div class="alert alert-success mt-3">@successMessage</div>
+    }
+    @if (errorMessage != null)
+    {
+        <div class="alert alert-danger mt-3">@errorMessage</div>
+    }
+    <NavLink href="/">Back to Events</NavLink>
+    <NavLink class="btn btn-secondary ms-2" href="@($"/eventdetails/{eventData.Name}")">View Details</NavLink>
+}
+
+@code {
+    private const string UserSessionKey = "UserSession";
+
+    [Parameter]
+    public string Name { get; set; } = string.Empty;
+
+    private Event? eventData;
+    private RegistrationModel registrationModel = new();
+    private string? successMessage;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RestoreUserSessionAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        eventData = Events.EventsList.FirstOrDefault(e => e.Name == Name);
+    }
+
+    private async Task RestoreUserSessionAsync()
+    {
+        try
+        {
+            var json = await JS.InvokeAsync<string>("localStorage.getItem", UserSessionKey);
+            if (!string.IsNullOrEmpty(json))
+            {
+                var restored = JsonSerializer.Deserialize<UserSession>(json);
+                if (restored != null)
+                {
+                    UserSession.UserName = restored.UserName;
+                    UserSession.Email = restored.Email;
+                    UserSession.RegisteredEvents = restored.RegisteredEvents ?? new();
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // Optionally log or handle deserialization errors
+        }
+        catch (Exception)
+        {
+            // Optionally log or handle JS interop errors
+        }
+    }
+
+    private async Task HandleValidSubmitAsync()
+    {
+        errorMessage = null;
+        try
+        {
+            if (eventData != null)
+            {
+                eventData.Participants.Add(new Participant
+                {
+                    Name = registrationModel.Name,
+                    Email = registrationModel.Email
+                });
+
+                UserSession.UserName = registrationModel.Name;
+                UserSession.Email = registrationModel.Email;
+                if (!UserSession.RegisteredEvents.Contains(eventData.Name))
+                {
+                    UserSession.RegisteredEvents.Add(eventData.Name);
+                }
+
+                var json = JsonSerializer.Serialize(UserSession);
+                await JS.InvokeVoidAsync("localStorage.setItem", UserSessionKey, json);
+            }
+            successMessage = $"Thank you, {registrationModel.Name}, for registering for {eventData?.Name}!";
+            registrationModel = new();
+        }
+        catch (Exception)
+        {
+            errorMessage = "An unexpected error occurred during registration. Please try again later.";
+        }
+    }
+
+    public class RegistrationModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email is required.")]
+        [EmailAddress(ErrorMessage = "Invalid email address.")]
+        public string Email { get; set; } = string.Empty;
+    }
+}

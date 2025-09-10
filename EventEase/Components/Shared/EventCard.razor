@@ -1,0 +1,32 @@
+@using System.Globalization
+
+<div class="card event-card" role="group" aria-label="Event card">
+    <div class="card-body">
+        <h5 class="card-title">@(string.IsNullOrWhiteSpace(EventName) ? "[Event name missing]" : EventName)</h5>
+
+        <p class="card-text mb-1">
+            <strong>Date:</strong>
+            <span>@(EventDate == default ? "[Date missing]" : EventDate.ToString(DateFormat, CultureInfo.CurrentCulture))</span>
+        </p>
+
+        <p class="card-text mb-0">
+            <strong>Location:</strong>
+            <span>@(string.IsNullOrWhiteSpace(Location) ? "[Location missing]" : Location)</span>
+        </p>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string EventName { get; set; } = string.Empty;
+
+    [Parameter]
+    public DateTime EventDate { get; set; } = DateTime.Now;
+
+    [Parameter]
+    public string Location { get; set; } = string.Empty;
+
+
+    [Parameter]
+    public string DateFormat { get; set; } = "MMM d, yyyy h:mm tt";
+}

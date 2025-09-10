@@ -1,0 +1,33 @@
+@page "/eventdetails/{name}"
+
+@using EventEase.Models
+@using EventEase.Components.Pages
+
+<PageTitle>Event Details</PageTitle>
+
+@if (eventData == null)
+{
+    <div class="alert alert-danger">Event not found.</div>
+    <NavLink href="/">Back to Events</NavLink>
+}
+else
+{
+    <h2>Event Details</h2>
+    <p><strong>Name:</strong> @eventData.Name</p>
+    <p><strong>Date:</strong> @eventData.Date.ToString("MMM d, yyyy h:mm tt")</p>
+    <p><strong>Location:</strong> @eventData.Location</p>
+    <NavLink href="/">Back to Events</NavLink>
+    <NavLink class="btn btn-primary ms-2" href="@($"/eventregistration/{eventData.Name}")">Register</NavLink>
+}
+
+@code {
+    [Parameter]
+    public string Name { get; set; } = string.Empty;
+
+    private Event? eventData;
+
+    protected override void OnParametersSet()
+    {
+        eventData = Events.EventsList.FirstOrDefault(e => e.Name == Name);
+    }
+}

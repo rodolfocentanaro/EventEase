@@ -1,0 +1,56 @@
+﻿@page "/"
+
+@using EventEase.Models
+@using EventEase.Components.Shared
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components
+
+<PageTitle>Upcoming Events</PageTitle>
+
+<h2>Upcoming Events</h2>
+
+<Virtualize Items="@EventsList" ItemSize="120" Context="evt">
+    <div class="mb-3">
+        <!-- EventCard already handles missing/null values; pass safe values to avoid nullable warnings -->
+        <EventCard EventName="@(evt.Name ?? string.Empty)" EventDate="@evt.Date" Location="@(evt.Location ?? string.Empty)" />
+
+        @if (!string.IsNullOrWhiteSpace(evt.Name))
+        {
+            var encoded = Uri.EscapeDataString(evt.Name);
+            <NavLink class="btn btn-link" href="@($"/eventdetails/{encoded}")">Details</NavLink>
+            <NavLink class="btn btn-link" href="@($"/eventregistration/{encoded}")">Register</NavLink>
+        }
+        else
+        {
+            <!-- Provide disabled links or a message when name is missing to avoid routing to an empty/ambiguous route -->
+            <button class="btn btn-link" disabled title="Event name missing">Details</button>
+            <button class="btn btn-link" disabled title="Event name missing">Register</button>
+        }
+    </div>
+</Virtualize>
+
+@code {
+    public static List<Event> EventsList { get; } = new()
+    {
+        new Event { Name = "Summer Meetup", Date = new DateTime(2025, 7, 12, 18, 30, 0), Location = "Riverside Park" },
+        new Event { Name = "Tech Conference", Date = new DateTime(2025, 8, 5, 9, 0, 0), Location = "Convention Center" },
+        new Event { Name = "Art Expo", Date = new DateTime(2025, 9, 20, 11, 0, 0), Location = "Downtown Gallery" },
+        // Edge cases
+        new Event { Name = "", Date = default, Location = "" },
+        new Event { Name = null, Date = default, Location = null },
+        // Large dataset for performance
+    };
+
+    static Events()
+    {
+        for (int i = 0; i < 500; i++)
+        {
+            EventsList.Add(new Event
+            {
+                Name = $"Event {i+1}",
+                Date = DateTime.Now.AddDays(i),
+                Location = i % 2 == 0 ? "Location A" : "Location B"
+            });
+        }
+    }
+}
